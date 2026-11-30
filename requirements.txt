@@ -1,2 +1,2 @@
-fabric-cicd
-azure-identity
+fabric-cicd==1.4.0
+azure-identity==1.25.3

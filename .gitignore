@@ -2,3 +2,10 @@
 **/.pbi/cache.abf
 **/.pbi/unappliedChanges.json
 **/.pbi/editorSettings.json
+
+.env
+.env.*
+.venv/
+__pycache__/
+*.py[cod]
+*.log

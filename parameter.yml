@@ -1,9 +1,99 @@
 # fabric-cicd parameter overrides
 #
-# This demo uses embedded sample data in every environment. No external SQL
-# connection or environment-specific data-source replacement is required.
-# Keep an explicit empty list so fabric-cicd can validate this parameter file.
+# Optional environment-specific bindings for the generic deployment template.
+# The included Power BI sample uses embedded data and needs no overrides.
+# Keep this file in FABRIC_REPOSITORY_DIRECTORY when using a custom directory.
+# Notebook, DataPipeline, and Lakehouse items do not require universal extra
+# environment variables. Configure their actual external dependencies here
+# and provision connection credentials/permissions separately in Fabric.
+# Enable only examples that match your exported artifacts and dependencies.
+# Replace every <placeholder> and sample item/activity name before deploying.
+# For find_replace examples, comment out the active empty list below, then
+# uncomment ONE find_replace header and the list entries you need under it.
+# Other example sections can be enabled independently. Keep each top-level key
+# only once, and preserve indentation. Do not leave an enabled section empty.
+# DEV/TEST/PROD keys must match ENVIRONMENT; missing keys can skip replacements.
+# $items references require the named target item to be available. Include its
+# type in FABRIC_ITEM_TYPES if it must be deployed by this repository.
+# IDs are configuration, not credentials: never put passwords/tokens here.
 #
 # Docs: https://microsoft.github.io/fabric-cicd/latest/how_to/parameterization/
 
 find_replace: []
+
+# BEGIN EXAMPLE: find_replace
+# find_replace:
+#   # Notebook -> Lakehouse deployed alongside it.
+#   - find_value: "<source-lakehouse-guid-in-notebook>"
+#     replace_value:
+#       DEV: "$items.Lakehouse.Sales.$id"
+#       TEST: "$items.Lakehouse.Sales.$id"
+#       PROD: "$items.Lakehouse.Sales.$id"
+#     item_type: "Notebook"
+#     item_name: "Transform Sales"
+#
+#   # Notebook -> target workspace (enable if the exported notebook contains it).
+#   - find_value: "<source-workspace-guid-in-notebook>"
+#     replace_value:
+#       DEV: "$workspace.$id"
+#       TEST: "$workspace.$id"
+#       PROD: "$workspace.$id"
+#     item_type: "Notebook"
+#     item_name: "Transform Sales"
+#
+#   # DataPipeline -> existing external connection; grant runtime access in Fabric.
+#   # These GUIDs are literal values, not automatically expanded environment variables.
+#   - find_value: "<source-connection-guid-in-pipeline>"
+#     replace_value:
+#       DEV: "<dev-connection-guid>"
+#       TEST: "<test-connection-guid>"
+#       PROD: "<prod-connection-guid>"
+#     item_type: "DataPipeline"
+#     item_name: "Load Sales"
+#
+#   # Lakehouse shortcut -> existing external target workspace.
+#   # Use only if this GUID occurs in the exported shortcut definition.
+#   # This configures a reference; it does not copy the external target's data.
+#   - find_value: "<source-shortcut-target-workspace-guid>"
+#     replace_value:
+#       DEV: "<dev-shortcut-target-workspace-guid>"
+#       TEST: "<test-shortcut-target-workspace-guid>"
+#       PROD: "<prod-shortcut-target-workspace-guid>"
+#     item_type: "Lakehouse"
+#     item_name: "Sales"
+# END EXAMPLE: find_replace
+
+# BEGIN EXAMPLE: key_value_replace
+# key_value_replace:
+#   # DataPipeline -> Notebook deployed alongside it.
+#   # Adapt the activity name and JSONPath to your actual pipeline-content.json.
+#   - find_key: $.properties.activities[?(@.name=="Run Notebook")].typeProperties.notebookId
+#     replace_value:
+#       DEV: "$items.Notebook.Transform Sales.$id"
+#       TEST: "$items.Notebook.Transform Sales.$id"
+#       PROD: "$items.Notebook.Transform Sales.$id"
+#     item_type: "DataPipeline"
+#     item_name: "Load Sales"
+#
+#   # Matching activity -> target workspace.
+#   - find_key: $.properties.activities[?(@.name=="Run Notebook")].typeProperties.workspaceId
+#     replace_value:
+#       DEV: "$workspace.$id"
+#       TEST: "$workspace.$id"
+#       PROD: "$workspace.$id"
+#     item_type: "DataPipeline"
+#     item_name: "Load Sales"
+# END EXAMPLE: key_value_replace
+
+# BEGIN EXAMPLE: semantic_model_binding
+# semantic_model_binding:
+#   # Optional: bind a semantic model to an existing external connection.
+#   # Not needed for the included embedded-data sample.
+#   # Provision connections and grant the service principal access separately.
+#   models:
+#     - semantic_model_name: "<semantic-model-name>"
+#       connection_id:
+#         DEV: "<dev-model-connection-guid>"
+#         TEST: "<test-model-connection-guid>"
+#         PROD: "<prod-model-connection-guid>"
+# END EXAMPLE: semantic_model_binding

@@ -3,13 +3,19 @@
 # =============================================================================
 # Triggers on push to dev, test, or main branches. Determines the target
 # workspace and environment from the branch name, then deploys using
-# fabric-cicd. The sample model uses embedded data and needs no connection IDs.
+# fabric-cicd. Deploys all supported artifact types present in the repository.
 #
 # Required GitHub Secrets (per environment):
 #   AZURE_CLIENT_ID        – Service Principal (App Registration) client ID
 #   AZURE_CLIENT_SECRET    – Service Principal secret
 #   AZURE_TENANT_ID        – Entra ID tenant
 #   FABRIC_WORKSPACE_ID    – Target Fabric workspace GUID
+#
+# Optional GitHub Variables (repository or environment):
+#   FABRIC_ITEM_TYPES           - Comma-separated scope; unset means all supported types
+#   FABRIC_REPOSITORY_DIRECTORY - Artifact directory; unset means repository root
+#   FABRIC_DELETE_ORPHANS       - true/false; unset means false (no deletion)
+# Artifact-specific connections/bindings are configured separately; see docs/SETUP.md.
 # =============================================================================
 
 name: Deploy to Fabric Workspace
@@ -48,6 +54,9 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
+      - name: Validate deployment template
+        run: python -B -m unittest discover -s .deploy -p "test_*.py"
+
       - name: Resolve environment name
         id: env
         run: |
@@ -65,4 +74,7 @@ jobs:
           AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
           AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
           AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          FABRIC_ITEM_TYPES: ${{ vars.FABRIC_ITEM_TYPES }}
+          FABRIC_REPOSITORY_DIRECTORY: ${{ vars.FABRIC_REPOSITORY_DIRECTORY }}
+          FABRIC_DELETE_ORPHANS: ${{ vars.FABRIC_DELETE_ORPHANS }}
         run: python -u .deploy/fabric_workspace.py
