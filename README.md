@@ -24,13 +24,56 @@ do not use the source repository's older `main` contents.
 
 ## How it works
 
-```text
-Edit and save artifact definitions
-  -> Push a feature branch
-  -> Review and merge into dev
-  -> GitHub Actions checks and publishes to DEV
-  -> Promote through PRs: dev -> test -> main
+```mermaid
+flowchart LR
+    subgraph GitHub
+        FEAT["feature/* branches"]
+        DEV["dev branch"]
+        TEST["test branch<br/>(protected)"]
+        MAIN["main branch<br/>(protected)"]
+        HOT["hotfix/* branch"]
+    end
+
+    subgraph Actions ["GitHub Actions: deploy-fabric.yml"]
+        A_DEV["Validate and deploy DEV"]
+        GATE_T{{"TEST approval"}}
+        A_TEST["Validate and deploy TEST"]
+        GATE_P{{"PROD approval"}}
+        A_PROD["Validate and deploy PROD"]
+    end
+
+    subgraph Fabric ["Microsoft Fabric"]
+        DW["Dev Workspace"]
+        TW["Test Workspace"]
+        PW["Prod Workspace"]
+    end
+
+    FEAT -->|PR| DEV
+    DEV -->|Reviewed PR| TEST
+    TEST -->|Reviewed PR| MAIN
+    HOT -->|Reviewed PR| MAIN
+    MAIN -.->|Back-merge PR| TEST
+    TEST -.->|Back-merge PR| DEV
+
+    DEV -->|Push triggers| A_DEV
+    A_DEV -->|fabric-cicd| DW
+    TEST -->|Push triggers| GATE_T
+    GATE_T --> A_TEST
+    A_TEST -->|fabric-cicd| TW
+    MAIN -->|Push triggers| GATE_P
+    GATE_P --> A_PROD
+    A_PROD -->|fabric-cicd| PW
+
+    style DW fill:#d4edda,stroke:#28a745
+    style TW fill:#fff3cd,stroke:#ffc107
+    style PW fill:#f8d7da,stroke:#dc3545
 ```
+
+Feature changes reach DEV through PRs. Reviewed promotions reach TEST and PROD
+after their configured environment approvals. Production hotfixes are merged
+back into TEST and DEV to keep the branches aligned.
+Branch protection and approval gates shown above must be configured in GitHub;
+they are not automatically enabled by the workflow.
 
 | Branch | GitHub Environment | Target |
 |---|---|---|
